@@ -373,3 +373,228 @@ This project is a modern adaptation of AlexNet for CIFAR-10. Unlike the original
 
 Punit Kumar
 
+
+
+# VGG-16 — Image Classification using CIFAR-10
+
+## Overview
+
+This project implements the VGG-16 Convolutional Neural Network from scratch using TensorFlow and Keras for image classification on the CIFAR-10 dataset.
+
+VGG-16 uses multiple small 3 × 3 convolutional filters to build a deep network capable of learning complex visual features.
+
+## Dataset
+
+- Dataset: CIFAR-10
+- Training images: 50,000
+- Testing images: 10,000
+- Image dimensions: 32 × 32 × 3
+- Number of classes: 10
+
+## Data Preprocessing
+
+- Normalize pixel values from 0–255 to 0–1.
+- Preserve the original RGB image dimensions.
+- Use integer class labels for Sparse Categorical Cross-Entropy.
+
+## Model Architecture
+
+VGG-16 consists of 16 trainable layers:
+
+- 13 convolutional layers
+- 3 fully connected layers
+- 5 max-pooling operations
+
+```mermaid
+flowchart TD
+    A["Input: 32 × 32 × 3"] --> B["2 Conv Layers: 64 Filters"]
+    B --> C["MaxPool: 16 × 16 × 64"]
+    C --> D["2 Conv Layers: 128 Filters"]
+    D --> E["MaxPool: 8 × 8 × 128"]
+    E --> F["3 Conv Layers: 256 Filters"]
+    F --> G["MaxPool: 4 × 4 × 256"]
+    G --> H["3 Conv Layers: 512 Filters"]
+    H --> I["MaxPool: 2 × 2 × 512"]
+    I --> J["3 Conv Layers: 512 Filters"]
+    J --> K["MaxPool: 1 × 1 × 512"]
+    K --> L["Flatten: 512"]
+    L --> M["Dense + Dropout: 4096"]
+    M --> N["Dense + Dropout: 4096"]
+    N --> O["Softmax: 10 Classes"]
+```
+
+## Layer-by-Layer Architecture
+
+| Layer | Filters | Kernel | Output Shape |
+|---|---:|---|---|
+| Input | - | - | 32 × 32 × 3 |
+| Conv1 | 64 | 3 × 3 | 32 × 32 × 64 |
+| Conv2 | 64 | 3 × 3 | 32 × 32 × 64 |
+| MaxPool1 | - | 2 × 2 | 16 × 16 × 64 |
+| Conv3 | 128 | 3 × 3 | 16 × 16 × 128 |
+| Conv4 | 128 | 3 × 3 | 16 × 16 × 128 |
+| MaxPool2 | - | 2 × 2 | 8 × 8 × 128 |
+| Conv5 | 256 | 3 × 3 | 8 × 8 × 256 |
+| Conv6 | 256 | 3 × 3 | 8 × 8 × 256 |
+| Conv7 | 256 | 3 × 3 | 8 × 8 × 256 |
+| MaxPool3 | - | 2 × 2 | 4 × 4 × 256 |
+| Conv8 | 512 | 3 × 3 | 4 × 4 × 512 |
+| Conv9 | 512 | 3 × 3 | 4 × 4 × 512 |
+| Conv10 | 512 | 3 × 3 | 4 × 4 × 512 |
+| MaxPool4 | - | 2 × 2 | 2 × 2 × 512 |
+| Conv11 | 512 | 3 × 3 | 2 × 2 × 512 |
+| Conv12 | 512 | 3 × 3 | 2 × 2 × 512 |
+| Conv13 | 512 | 3 × 3 | 2 × 2 × 512 |
+| MaxPool5 | - | 2 × 2 | 1 × 1 × 512 |
+| Flatten | - | - | 512 |
+| Dense1 | - | - | 4096 |
+| Dense2 | - | - | 4096 |
+| Softmax | - | - | 10 |
+
+## Understanding the Layers
+
+### 1. Convolutional Layers
+
+All convolutional layers use:
+
+- Kernel size: 3 × 3
+- Stride: 1
+- Padding: Same
+- Activation: ReLU
+
+Repeated convolutional operations enable the network to learn increasingly complex visual features.
+
+### 2. Why Use Small 3 × 3 Filters?
+
+Two consecutive 3 × 3 convolutions provide a receptive field equivalent to a 5 × 5 convolution.
+
+Three consecutive 3 × 3 convolutions provide a receptive field equivalent to a 7 × 7 convolution.
+
+This introduces additional nonlinear activation operations and can reduce the number of parameters compared with larger filters at equal channel widths.
+
+### 3. ReLU Activation
+
+ReLU introduces nonlinearity into the network.
+
+$$ReLU(x)=\max(0,x)$$
+
+It is applied element-wise without changing the tensor dimensions.
+
+### 4. Max Pooling
+
+Each convolutional block ends with a 2 × 2 max-pooling operation with stride 2.
+
+This progressively reduces spatial dimensions:
+
+32 → 16 → 8 → 4 → 2 → 1
+
+### 5. Flatten Layer
+
+The final feature tensor is converted into a one-dimensional vector.
+
+$$1 \times 1 \times 512 = 512$$
+
+### 6. Fully Connected Layers
+
+Two dense layers containing 4096 neurons each combine extracted features for final classification.
+
+### 7. Dropout
+
+Dropout randomly sets 50% of dense activations to zero during training to help reduce overfitting.
+
+### 8. Softmax
+
+The final 10 neurons represent the 10 CIFAR-10 classes.
+
+Softmax converts the output logits into probabilities whose sum equals 1.
+
+## Trainable Parameters
+
+| Component | Parameters |
+|---|---:|
+| Convolutional Layers | 14,714,688 |
+| Dense1 | 2,101,248 |
+| Dense2 | 16,781,312 |
+| Output Layer | 40,970 |
+| **Total** | **33,638,218** |
+
+## Training Configuration
+
+| Hyperparameter | Value |
+|---|---|
+| Optimizer | Adam |
+| Learning Rate | 0.0001 |
+| Loss Function | Sparse Categorical Cross-Entropy |
+| Batch Size | 32 |
+| Epochs | 10 |
+| Validation Split | 10% |
+| Dropout Rate | 0.5 |
+
+## Loss Function
+
+Sparse Categorical Cross-Entropy calculates the loss based on the predicted probability of the actual class.
+
+$$L=-\log(p_y)$$
+
+Backpropagation calculates gradients, and the optimizer updates the trainable parameters to minimize this loss.
+
+## Model Evaluation
+
+The model is evaluated using:
+
+- Training Accuracy
+- Validation Accuracy
+- Test Accuracy
+- Training Loss
+- Validation Loss
+
+Training results and learning curves can be obtained by running the project notebook.
+
+## Technologies Used
+
+- Python
+- TensorFlow
+- Keras
+- NumPy
+- Matplotlib
+- Google Colab
+
+## How to Run
+
+Install the dependencies:
+
+```bash
+pip install tensorflow numpy matplotlib
+```
+
+Open the Jupyter notebook and execute all cells sequentially. GPU acceleration is recommended.
+
+## Saving the Model
+
+```python
+model.save("VGG16_CIFAR10.keras")
+```
+
+## Loading the Model
+
+```python
+model = tf.keras.models.load_model(
+    "VGG16_CIFAR10.keras"
+)
+```
+
+## Implementation Notes
+
+The original VGG-16 architecture uses 224 × 224 RGB images and 1000 output classes.
+
+This implementation adapts VGG-16 for CIFAR-10 using 32 × 32 RGB images and 10 output classes while preserving its 13 convolutional and 3 fully connected layers.
+
+## Research Paper
+
+[Very Deep Convolutional Networks for Large-Scale Image Recognition — Simonyan and Zisserman](https://arxiv.org/abs/1409.1556)
+
+## Author
+
+Punit Kumar
+
+
