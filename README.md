@@ -177,3 +177,199 @@ Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, *Gradient-Based Learning Applied
 ---
 
 **Author:** Punit Kumar
+
+
+# AlexNet — Image Classification using CIFAR-10
+
+## Overview
+
+This project implements the AlexNet Convolutional Neural Network (CNN) using TensorFlow and Keras to classify RGB images into 10 different categories.
+
+The objective is to understand deep CNN architectures, feature extraction, activation functions, pooling, dropout, and image classification.
+
+## Dataset
+
+- Dataset: CIFAR-10
+- Training images: 50,000
+- Testing images: 10,000
+- Original image size: 32 × 32 × 3
+- Number of classes: 10
+
+## Data Preprocessing
+
+- Resize images from 32 × 32 × 3 to 227 × 227 × 3.
+- Normalize pixel values from 0–255 to 0–1.
+- Use integer class labels for Sparse Categorical Cross-Entropy.
+
+## Model Architecture
+
+```mermaid
+flowchart TD
+    A["Input: 227 × 227 × 3"] --> B["Conv1: 55 × 55 × 96"]
+    B --> C["MaxPool: 27 × 27 × 96"]
+    C --> D["Conv2: 27 × 27 × 256"]
+    D --> E["MaxPool: 13 × 13 × 256"]
+    E --> F["Conv3: 13 × 13 × 384"]
+    F --> G["Conv4: 13 × 13 × 384"]
+    G --> H["Conv5: 13 × 13 × 256"]
+    H --> I["MaxPool: 6 × 6 × 256"]
+    I --> J["Flatten: 9216"]
+    J --> K["Dense + Dropout: 4096"]
+    K --> L["Dense + Dropout: 4096"]
+    L --> M["Softmax: 10 Classes"]
+```
+
+| Layer | Kernel Size | Stride | Output Shape |
+|---|---|---|---|
+| Input | - | - | 227 × 227 × 3 |
+| Conv1 + ReLU | 11 × 11 | 4 | 55 × 55 × 96 |
+| Max Pooling | 3 × 3 | 2 | 27 × 27 × 96 |
+| Conv2 + ReLU | 5 × 5 | 1 | 27 × 27 × 256 |
+| Max Pooling | 3 × 3 | 2 | 13 × 13 × 256 |
+| Conv3 + ReLU | 3 × 3 | 1 | 13 × 13 × 384 |
+| Conv4 + ReLU | 3 × 3 | 1 | 13 × 13 × 384 |
+| Conv5 + ReLU | 3 × 3 | 1 | 13 × 13 × 256 |
+| Max Pooling | 3 × 3 | 2 | 6 × 6 × 256 |
+| Flatten | - | - | 9216 |
+| Dense + Dropout | - | - | 4096 |
+| Dense + Dropout | - | - | 4096 |
+| Softmax | - | - | 10 |
+
+## Layer Explanations
+
+### 1. Convolutional Layers
+
+Convolutional layers use learnable filters to extract spatial features from images.
+
+Initial layers learn basic features such as edges and textures, while deeper layers can learn more complex patterns and shapes.
+
+### 2. ReLU Activation
+
+ReLU introduces nonlinearity into the network.
+
+$$ReLU(x) = \max(0,x)$$
+
+It is applied element-wise without changing the tensor dimensions.
+
+### 3. Max Pooling
+
+Max pooling selects the maximum value within each local window.
+
+It reduces spatial dimensions, computational requirements, and preserves strong feature responses.
+
+### 4. Flatten Layer
+
+Converts the final three-dimensional tensor into a one-dimensional feature vector.
+
+$$6 \times 6 \times 256 = 9216$$
+
+### 5. Fully Connected Layers
+
+Two fully connected layers containing 4096 neurons each combine extracted features for image classification.
+
+### 6. Dropout
+
+A dropout rate of 0.5 is used to randomly deactivate 50% of the activations during training.
+
+This helps reduce overfitting. Dropout is inactive during inference.
+
+### 7. Softmax Output Layer
+
+The final layer contains 10 neurons representing the 10 CIFAR-10 classes.
+
+Softmax converts the output logits into probabilities whose sum is equal to 1.
+
+## Trainable Parameters
+
+| Layer | Parameters |
+|---|---:|
+| Conv1 | 34,944 |
+| Conv2 | 614,656 |
+| Conv3 | 885,120 |
+| Conv4 | 1,327,488 |
+| Conv5 | 884,992 |
+| Dense1 | 37,752,832 |
+| Dense2 | 16,781,312 |
+| Output | 40,970 |
+| **Total** | **58,322,314** |
+
+## Training Configuration
+
+| Hyperparameter | Value |
+|---|---|
+| Optimizer | Adam |
+| Learning Rate | 0.0001 |
+| Loss Function | Sparse Categorical Cross-Entropy |
+| Batch Size | 32 |
+| Epochs | 10 |
+| Validation Split | 10% |
+| Dropout Rate | 0.5 |
+
+## Loss Function
+
+Sparse Categorical Cross-Entropy measures the difference between the predicted class probabilities and the actual integer class label.
+
+$$L = -\log(p_y)$$
+
+Where:
+
+- y represents the actual class.
+- p_y represents the predicted probability of the actual class.
+
+The network uses backpropagation to calculate gradients and update the trainable parameters.
+
+## Technologies Used
+
+- Python
+- TensorFlow
+- Keras
+- NumPy
+- Matplotlib
+- Google Colab
+
+## How to Run
+
+Install the required libraries:
+
+```bash
+pip install tensorflow numpy matplotlib
+```
+
+Open the project notebook and execute all cells sequentially.
+
+## Saving and Loading the Model
+
+```python
+model.save("AlexNet_CIFAR10.keras")
+```
+
+```python
+model = tf.keras.models.load_model(
+    "AlexNet_CIFAR10.keras"
+)
+```
+
+## Model Evaluation
+
+The model is evaluated using:
+
+- Training Accuracy
+- Validation Accuracy
+- Test Accuracy
+- Training Loss
+- Validation Loss
+
+Training and evaluation results are available in the project notebook after execution.
+
+## Implementation Notes
+
+This project is a modern adaptation of AlexNet for CIFAR-10. Unlike the original architecture, it uses 10 output classes, Adam optimization, standard convolutions and no local response normalization.
+
+## Research Paper
+
+[ImageNet Classification with Deep Convolutional Neural Networks (2012)](https://papers.nips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks)
+
+## Author
+
+Punit Kumar
+
