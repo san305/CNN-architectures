@@ -802,9 +802,9 @@ Each Inception module contains four parallel branches:
 ```text
                     Input Feature Map
                            |
-          +----------------+----------------+
-          |                |                |
-          |                |                |
+          +----------------+----------------+----------------+
+          |                |                |                |
+          |                |                |                |
        Branch 1         Branch 2         Branch 3         Branch 4
           |                |                |                |
         1×1 Conv          1×1 Conv          1×1 Conv       3×3 Max Pool
@@ -864,13 +864,9 @@ Branch 4: 28 × 28 × 32
 
 Final output:
 
-\[
-28 \times 28 \times (64+128+32+32)
-\]
+$$28 \times 28 \times (64+128+32+32)$$
 
-\[
-\boxed{28 \times 28 \times 256}
-\]
+$$\boxed{28 \times 28 \times 256}$$
 
 Height and width remain the same, while the number of channels increases.
 
@@ -1032,9 +1028,7 @@ The implementation builds the MobileNetV2 architecture from scratch and trains i
 
 Normalization is performed using:
 
-$$
-x_{\text{normalized}} = \frac{x}{127.5}-1
-$$
+$$x_{\text{normalized}} = \frac{x}{127.5}-1$$
 
 This is the input scaling convention commonly used by MobileNetV2.
 
@@ -1108,11 +1102,7 @@ The final convolution is a 1 × 1 convolution, not a 3 × 3 convolution.
 
 The input image passes through a standard 3 × 3 convolution with 32 filters and stride 2.
 
-$$
-96 \times 96 \times 3
-\rightarrow
-48 \times 48 \times 32
-$$
+$$96 \times 96 \times 3 \rightarrow 48 \times 48 \times 32$$
 
 This layer performs initial feature extraction and reduces the spatial dimensions by half.
 
@@ -1130,17 +1120,11 @@ The input channels are expanded using a 1 × 1 pointwise convolution.
 
 For example, with an expansion factor of 6:
 
-$$
-24 \rightarrow 24 \times 6 = 144
-$$
+$$24 \rightarrow 24 \times 6 = 144$$
 
 The tensor changes from:
 
-$$
-56 \times 56 \times 24
-\rightarrow
-56 \times 56 \times 144
-$$
+$$56 \times 56 \times 24 \rightarrow 56 \times 56 \times 144$$
 
 This increases the channel dimension before spatial feature extraction.
 
@@ -1152,9 +1136,7 @@ Depthwise convolution performs spatial feature extraction independently in each 
 
 For an expanded tensor of:
 
-$$
-56 \times 56 \times 144
-$$
+$$56 \times 56 \times 144$$
 
 A 3 × 3 depthwise convolution applies 144 separate spatial filters, one per input channel.
 
@@ -1168,11 +1150,7 @@ After depthwise convolution, a 1 × 1 convolution reduces the expanded channels 
 
 For example:
 
-$$
-56 \times 56 \times 144
-\rightarrow
-56 \times 56 \times 32
-$$
+$$56 \times 56 \times 144 \rightarrow 56 \times 56 \times 32$$
 
 This operation combines information across channels and creates a compact representation.
 
@@ -1189,34 +1167,21 @@ MobileNet separates these operations into:
 
 For a standard convolution:
 
-$$
-P_{\text{standard}} =
-K^2 C_{in} C_{out}
-$$
+$$P_{\text{standard}} = K^2 C_{in} C_{out}$$
 
 For a depthwise separable convolution:
 
-$$
-P_{\text{separable}} =
-K^2 C_{in} + C_{in}C_{out}
-$$
+$$P_{\text{separable}} = K^2 C_{in} + C_{in}C_{out}$$
 
 The ratio is:
 
-$$
-\frac{P_{\text{separable}}}{P_{\text{standard}}}
-=
-\frac{1}{C_{out}}+\frac{1}{K^2}
-$$
+$$\frac{P_{\text{separable}}}{P_{\text{standard}}} = \frac{1}{C_{out}}+\frac{1}{K^2}$$
 
 For a 3 × 3 convolution with 128 output channels:
 
-$$
-\frac{1}{128}+\frac{1}{9}
-\approx 0.118
-$$
+$$\frac{1}{128}+\frac{1}{9} \approx 0.119$$
 
-This means approximately 11.8% of the standard convolution's weights are required, ignoring biases.
+This means approximately 11.9% of the standard convolution's weights are required, ignoring biases.
 
 ### 4. Inverted Residual Connection
 
@@ -1241,9 +1206,7 @@ The shortcut is added only when:
 
 Mathematically:
 
-$$
-Y = F(X) + X
-$$
+$$Y = F(X) + X$$
 
 If the spatial dimensions or channel dimensions differ, the shortcut addition is not performed in this implementation.
 
@@ -1253,9 +1216,7 @@ The final projection layer does not use ReLU.
 
 ReLU is defined as:
 
-$$
-ReLU(x)=\max(0,x)
-$$
+$$ReLU(x)=\max(0,x)$$
 
 It removes negative activations.
 
@@ -1269,9 +1230,7 @@ The key idea is to preserve information during dimensional compression.
 
 MobileNetV2 uses ReLU6 in its expansion and depthwise layers.
 
-$$
-ReLU6(x)=\min(\max(0,x),6)
-$$
+$$ReLU6(x)=\min(\max(0,x),6)$$
 
 Unlike ordinary ReLU, it restricts activations to the range 0–6.
 
@@ -1283,11 +1242,7 @@ After all inverted residual blocks, a final 1 × 1 convolution expands the featu
 
 For the 96 × 96 input used here:
 
-$$
-3 \times 3 \times 320
-\rightarrow
-3 \times 3 \times 1280
-$$
+$$3 \times 3 \times 320 \rightarrow 3 \times 3 \times 1280$$
 
 Batch Normalization and ReLU6 are applied afterward.
 
@@ -1297,15 +1252,11 @@ Global Average Pooling calculates the average of every spatial feature map.
 
 For an input of:
 
-$$
-3 \times 3 \times 1280
-$$
+$$3 \times 3 \times 1280$$
 
 The output becomes:
 
-$$
-1280
-$$
+$$1280$$
 
 Each of the 1280 channels produces one average value.
 
@@ -1317,10 +1268,7 @@ The final Dense layer contains 10 neurons, corresponding to the 10 CIFAR-10 clas
 
 Softmax converts the output logits into class probabilities.
 
-$$
-P(y=i)=
-\frac{e^{z_i}}{\sum_{j=1}^{10}e^{z_j}}
-$$
+$$P(y=i)= \frac{e^{z_i}}{\sum_{j=1}^{10}e^{z_j}}$$
 
 The predicted class is the one with the highest probability.
 
@@ -1330,9 +1278,7 @@ Sparse Categorical Cross-Entropy is used because the CIFAR-10 labels are integer
 
 For one training example:
 
-$$
-L=-\ln(p_y)
-$$
+$$L=-\ln(p_y)$$
 
 Here, $p_y$ represents the probability assigned to the correct class.
 
@@ -1377,27 +1323,19 @@ Consider an inverted residual block with:
 
 The expansion convolution has:
 
-$$
-(24+1)\times144=3600
-$$
+$$(24+1)\times144=3600$$
 
 The depthwise convolution has:
 
-$$
-(3\times3+1)\times144=1440
-$$
+$$(3\times3+1)\times144=1440$$
 
 The projection convolution has:
 
-$$
-(144+1)\times32=4640
-$$
+$$(144+1)\times32=4640$$
 
 Total convolution parameters:
 
-$$
-3600+1440+4640=9680
-$$
+$$3600+1440+4640=9680$$
 
 Batch Normalization parameters are excluded from this calculation.
 
@@ -1504,32 +1442,32 @@ This is the central idea behind EfficientNet.
 
 EfficientNet uses three scaling factors:
 
-\[
+$$
 \text{Depth} = \alpha^\phi
-\]
+$$
 
-\[
+$$
 \text{Width} = \beta^\phi
-\]
+$$
 
-\[
+$$
 \text{Resolution} = \gamma^\phi
-\]
+$$
 
 Where:
 
-- \(\alpha\) controls network depth.
-- \(\beta\) controls network width.
-- \(\gamma\) controls input resolution.
-- \(\phi\) controls the overall model size.
+- $\alpha$ controls network depth.
+- $\beta$ controls network width.
+- $\gamma$ controls input resolution.
+- $\phi$ controls the overall model size.
 
 The scaling factors are selected so that:
 
-\[
+$$
 \alpha \times \beta^2 \times \gamma^2 \approx 2
-\]
+$$
 
-This means increasing \(\phi\) by 1 approximately doubles the computational resources.
+This means increasing $\phi$ by 1 approximately doubles the computational resources.
 
 ### Intuition
 
