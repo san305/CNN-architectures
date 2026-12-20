@@ -598,3 +598,174 @@ This implementation adapts VGG-16 for CIFAR-10 using 32 × 32 RGB images and 10 
 Punit Kumar
 
 
+# ResNet — Image Classification using CIFAR-10
+
+## Overview
+
+This project implements a compact **ResNet (Residual Network)** from scratch using the TensorFlow/Keras Functional API to classify RGB images into 10 categories on the **CIFAR-10** dataset.
+
+The objective is to understand residual skip connections, Batch Normalization, downsampling via strided convolutions, and practical regularization techniques (data augmentation, L2 weight decay, and learning-rate scheduling) used to prevent overfitting.
+
+## Dataset
+
+- Dataset: CIFAR-10
+- Training images: 50,000
+- Testing images: 10,000
+- Image dimensions: 32 × 32 × 3
+- Number of classes: 10
+
+## Data Preprocessing
+
+- Normalize pixel values from 0–255 to 0–1 (`float32`).
+- Flatten integer labels from `(N, 1)` to `(N,)` for clean indexing and Sparse Categorical Cross-Entropy.
+- Apply training-only data augmentation (`RandomFlip("horizontal")`, `RandomTranslation(0.1, 0.1)`, `RandomRotation(0.05)`).
+
+## Model Architecture
+
+This ResNet uses an initial convolutional stem, **6 residual blocks** organized into 3 stages (2 blocks per stage), Global Average Pooling, and a 10-class Softmax output head.
+
+```mermaid
+flowchart TD
+    A["Input: 32 × 32 × 3"] --> B["Data Augmentation (Train Only)"]
+    B --> C["Conv2D (32, 3×3) + BN + ReLU: 32 × 32 × 32"]
+    C --> D["Stage 1: 2 × Residual Block (32): 32 × 32 × 32"]
+    D --> E["Stage 2: Residual Block (64, stride=2) + (64): 16 × 16 × 64"]
+    E --> F["Stage 3: Residual Block (128, stride=2) + (128): 8 × 8 × 128"]
+    F --> G["GlobalAveragePooling2D: 128"]
+    G --> H["Dense + Softmax: 10 Classes"]
+```
+
+## Layer-by-Layer Architecture
+
+| Layer / Stage | Filters | Kernel / Stride | Output Shape |
+|---|---:|---|---|
+| Input | - | - | 32 × 32 × 3 |
+| Data Augmentation | - | - | 32 × 32 × 3 |
+| Stem Conv + BN + ReLU | 32 | 3 × 3, stride 1 | 32 × 32 × 32 |
+| Stage 1 (2 × Identity Block) | 32 | 3 × 3, stride 1 | 32 × 32 × 32 |
+| Stage 2 (Projection Block) | 64 | 3 × 3, stride 2 (+ 1×1 shortcut) | 16 × 16 × 64 |
+| Stage 2 (Identity Block) | 64 | 3 × 3, stride 1 | 16 × 16 × 64 |
+| Stage 3 (Projection Block) | 128 | 3 × 3, stride 2 (+ 1×1 shortcut) | 8 × 8 × 128 |
+| Stage 3 (Identity Block) | 128 | 3 × 3, stride 1 | 8 × 8 × 128 |
+| GlobalAveragePooling2D | - | - | 128 |
+| Output (Dense + Softmax) | - | - | 10 |
+
+## Understanding the Layers
+
+### 1. Residual Block (Skip Connection)
+
+Each residual block passes the input tensor `x` through two `3 × 3` convolutional layers with Batch Normalization, then adds the original input (`shortcut`) before applying the final ReLU activation:
+
+$$y = \text{ReLU}(F(x) + \text{shortcut}(x))$$
+
+This allows the network to learn residual refinements rather than full transformations from scratch, helping gradients flow cleanly during backpropagation.
+
+### 2. Identity vs. Projection Shortcuts
+
+- **Identity Block** (`stride = 1` and matching channel count): adds `x` directly to `F(x)`.
+- **Projection Block** (`stride = 2` or channel mismatch): passes `shortcut` through a `1 × 1` `Conv2D` + `BatchNormalization` with the same `stride` and `filters` so both tensors share the exact same `(height, width, channels)` shape before addition.
+
+### 3. Batch Normalization
+
+Each `BatchNormalization` layer normalizes activations using batch statistics during training and learns two trainable parameters per channel (`gamma` and `beta`). Because `BatchNormalization` already includes a shift parameter (`beta`), `use_bias=False` is set on the preceding `Conv2D` layers.
+
+It also maintains two **non-trainable** running statistics per channel (`moving_mean` and `moving_variance`), updated via a moving average rather than backpropagation, for use during validation and inference.
+
+### 4. ReLU Activation
+
+ReLU introduces nonlinearity without changing tensor dimensions:
+
+$$\text{ReLU}(x) = \max(0, x)$$
+
+### 5. Global Average Pooling & Softmax
+
+`GlobalAveragePooling2D` reduces each of the 128 spatial feature maps (`8 × 8`) into a single average value, producing a 128-element vector without heavy fully connected layers.
+
+The final `Dense(10, activation="softmax")` layer converts output logits into class probabilities that sum to 1.
+
+## Parameter Notes
+
+All **2,240 non-trainable parameters** come from `BatchNormalization` running statistics (`moving_mean` and `moving_variance`):
+
+```
+Initial Conv BN:   1 × 32  =   32 channels
+Stage 1 BN:        4 × 32  =  128 channels
+Stage 2 BN:        5 × 64  =  320 channels (includes 1×1 shortcut)
+Stage 3 BN:        5 × 128 =  640 channels (includes 1×1 shortcut)
+Total BN channels:           1,120 channels
+Non-trainable params:        1,120 × 2 = 2,240
+```
+
+## Training Configuration
+
+| Hyperparameter | Value |
+|---|---|
+| Optimizer | Adam |
+| Initial Learning Rate | 0.001 (`1e-3`) |
+| Weight Decay (L2) | `1e-4` on all `Conv2D` layers |
+| Loss Function | Sparse Categorical Cross-Entropy |
+| Batch Size | 64 |
+| Epochs | 50 |
+| LR Scheduler | `ReduceLROnPlateau(factor=0.5, patience=3, min_lr=1e-6)` |
+| Early Stopping | `EarlyStopping(patience=7, restore_best_weights=True)` |
+
+## Loss Function
+
+Sparse Categorical Cross-Entropy is used because CIFAR-10 labels are integers (0–9):
+
+$$L = -\log(p_y)$$
+
+Where:
+
+- $y$ is the true class label.
+- $p_y$ is the predicted probability assigned to the true class.
+
+## Results
+
+Trained across **50 epochs** on a Google Colab T4 GPU:
+
+| Metric | Value |
+|---|---|
+| Final Training Accuracy (Epoch 50) | `94.16%` |
+| Final Training Loss (Epoch 50) | `0.1690` |
+| Validation Accuracy (Epoch 50) | `89.89%` |
+| Best Epoch Restored | `Epoch 48` (via `EarlyStopping`) |
+
+Adding data augmentation, L2 weight decay, and `ReduceLROnPlateau` smoothed out validation loss spikes and improved generalization from severe overfitting (~98% train vs. ~66–80% validation) to **~90% validation accuracy**.
+
+## Technologies Used
+
+- Python
+- TensorFlow
+- Keras
+- NumPy
+- Matplotlib
+- Google Colab
+
+## How to Run
+
+Install the required libraries:
+
+```bash
+pip install tensorflow numpy matplotlib
+```
+
+Open `ResNet.ipynb` (recommended on a Google Colab T4 GPU) and run all cells sequentially. CIFAR-10 downloads automatically on first run.
+
+## Saving and Loading the Model
+
+```python
+model.save("ResNet_CIFAR10.keras")
+```
+
+```python
+model = tf.keras.models.load_model("ResNet_CIFAR10.keras")
+```
+
+## Research Paper
+
+[Deep Residual Learning for Image Recognition — He, Zhang, Ren, and Sun (2015)](https://arxiv.org/abs/1512.03385)
+
+## Author
+
+Punit Kumar
