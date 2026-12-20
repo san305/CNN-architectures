@@ -1471,3 +1471,171 @@ https://arxiv.org/abs/1801.04381
 ---
 
 **Author:** Punit Kumar
+
+# EfficientNet – CNN Architecture
+
+## 1. What is EfficientNet?
+
+EfficientNet is a family of CNN architectures introduced by **Mingxing Tan and Quoc V. Le (2019)**.
+
+Its main idea is **Compound Scaling**: instead of increasing only the depth, width, or input resolution of a CNN, EfficientNet scales all three together in a balanced way.
+
+### Why do we need EfficientNet?
+
+When increasing the size of a CNN, we have three choices:
+
+- **Depth:** Add more layers.
+- **Width:** Add more filters/channels to layers.
+- **Resolution:** Increase the input image size.
+
+Scaling only one dimension has limitations:
+
+- Increasing depth alone can make training difficult.
+- Increasing width alone may not capture more complex features effectively.
+- Increasing resolution alone can increase computation without making the network sufficiently powerful.
+
+EfficientNet solves this by scaling all three dimensions together.
+
+---
+
+## 2. Compound Scaling
+
+This is the central idea behind EfficientNet.
+
+EfficientNet uses three scaling factors:
+
+\[
+\text{Depth} = \alpha^\phi
+\]
+
+\[
+\text{Width} = \beta^\phi
+\]
+
+\[
+\text{Resolution} = \gamma^\phi
+\]
+
+Where:
+
+- \(\alpha\) controls network depth.
+- \(\beta\) controls network width.
+- \(\gamma\) controls input resolution.
+- \(\phi\) controls the overall model size.
+
+The scaling factors are selected so that:
+
+\[
+\alpha \times \beta^2 \times \gamma^2 \approx 2
+\]
+
+This means increasing \(\phi\) by 1 approximately doubles the computational resources.
+
+### Intuition
+
+Imagine training a CNN to recognize objects:
+
+1. More depth helps it learn more complex features.
+2. More width allows it to learn more features in parallel.
+3. More resolution helps it capture finer image details.
+
+EfficientNet increases all three in a balanced manner instead of focusing on just one.
+
+---
+
+## 3. EfficientNet Architecture
+
+EfficientNet uses several important building blocks.
+
+### A. MBConv Block
+
+MBConv stands for **Mobile Inverted Bottleneck Convolution**.
+
+It is inspired by MobileNetV2.
+
+Its main operations are:
+
+1. **Expansion:** A 1×1 convolution increases the number of channels.
+2. **Depthwise Convolution:** A spatial convolution is applied independently to each channel.
+3. **Squeeze-and-Excitation:** The network learns which channels are more important.
+4. **Projection:** A 1×1 convolution reduces the number of channels.
+5. **Skip Connection:** When input and output dimensions match, the input can be added to the output.
+
+### B. Squeeze-and-Excitation (SE)
+
+SE helps the network understand which feature channels are important.
+
+The process:
+
+1. **Squeeze:** Global Average Pooling converts each channel into a single value.
+2. **Excitation:** Small fully connected layers learn channel importance.
+3. **Recalibration:** Each channel is multiplied by its learned importance score.
+
+This allows the network to emphasize useful features and reduce less useful ones.
+
+---
+
+## 4. EfficientNet Model Family
+
+EfficientNet contains multiple model sizes:
+
+| Model | Description |
+|---|---|
+| EfficientNet-B0 | Baseline architecture |
+| EfficientNet-B1 | Slightly larger |
+| EfficientNet-B2 | Larger than B1 |
+| EfficientNet-B3 | Larger than B2 |
+| EfficientNet-B4 | Larger than B3 |
+| EfficientNet-B5 | Larger than B4 |
+| EfficientNet-B6 | Larger than B5 |
+| EfficientNet-B7 | Largest in the original family |
+
+B0 is the baseline model. B1–B7 are created using compound scaling.
+
+---
+
+## 5. EfficientNet vs Previous Architectures
+
+| Architecture | Main Innovation |
+|---|---|
+| LeNet | Early CNN architecture |
+| AlexNet | Deep CNN with ReLU and GPU training |
+| VGG | Simple architecture with stacked 3×3 convolutions |
+| Inception | Parallel filters of different sizes |
+| ResNet | Skip connections to train very deep networks |
+| MobileNet | Depthwise separable convolutions for efficiency |
+| MobileNetV2 | Inverted residual blocks and linear bottlenecks |
+| EfficientNet | Compound scaling of depth, width and resolution |
+
+### MobileNetV2 vs EfficientNet
+
+**MobileNetV2:**
+- Focuses on making individual convolution blocks computationally efficient.
+- Uses inverted residual blocks and depthwise convolutions.
+
+**EfficientNet:**
+- Focuses on making the entire CNN scale efficiently.
+- Uses compound scaling.
+- Uses MBConv blocks and SE modules.
+
+The important distinction:
+
+> MobileNetV2 improves the efficiency of the building blocks, while EfficientNet improves how the overall network is scaled.
+
+---
+
+## 6. Key Takeaways
+
+- EfficientNet is a family of efficient CNN architectures.
+- Its central innovation is Compound Scaling.
+- It scales depth, width and resolution together.
+- It uses MBConv blocks inspired by MobileNetV2.
+- It uses Squeeze-and-Excitation to learn channel importance.
+- EfficientNet-B0 is the baseline; B1–B7 are progressively scaled versions.
+
+## 7. References
+
+- Paper: [EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks](https://arxiv.org/abs/1905.11946)
+- Authors: Mingxing Tan and Quoc V. Le
+- Year: 2019
+- Course: DeepLearning.AI – Convolutional Neural Networks (Coursera)
