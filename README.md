@@ -769,3 +769,235 @@ model = tf.keras.models.load_model("ResNet_CIFAR10.keras")
 ## Author
 
 Punit Kumar
+
+
+
+# Inception Network (GoogLeNet Inspired) — CIFAR-10
+
+## Overview
+
+This project implements a custom **Inception Network inspired by GoogLeNet (2014)** using TensorFlow and Keras.
+
+Traditional CNNs use a fixed convolution filter size at each layer. Inception takes a different approach: it processes the same input through multiple parallel branches using different operations and combines their outputs.
+
+This allows the network to capture features at multiple spatial scales while controlling computational cost using 1×1 convolutions.
+
+The model is trained and evaluated on the CIFAR-10 image classification dataset.
+
+## Motivation
+
+The main motivation behind Inception is that it is difficult to know which convolution filter size is best for extracting features.
+
+- 1×1 convolutions capture channel combinations.
+- 3×3 convolutions capture local spatial patterns.
+- 5×5 convolutions capture larger spatial patterns.
+- Max pooling extracts strong local activations.
+
+Instead of selecting only one filter size, Inception uses multiple branches in parallel.
+
+## Inception Module Architecture
+
+Each Inception module contains four parallel branches:
+
+```text
+                    Input Feature Map
+                           |
+          +----------------+----------------+
+          |                |                |
+          |                |                |
+       Branch 1         Branch 2         Branch 3         Branch 4
+          |                |                |                |
+        1×1 Conv          1×1 Conv          1×1 Conv       3×3 Max Pool
+          |                |                |                |
+          |              3×3 Conv          5×5 Conv         1×1 Conv
+          |                |                |                |
+          +----------------+----------------+----------------+
+                           |
+                     Concatenation
+                           |
+                     Output Feature Map
+```
+
+### Branch Details
+
+| Branch | Operations | Purpose |
+|---|---|---|
+| Branch 1 | 1×1 Conv | Channel-wise feature combinations |
+| Branch 2 | 1×1 → 3×3 Conv | Local spatial feature extraction |
+| Branch 3 | 1×1 → 5×5 Conv | Larger spatial feature extraction |
+| Branch 4 | 3×3 Max Pool → 1×1 Conv | Pooling-based features |
+
+## Why 1×1 Convolution?
+
+1×1 convolutions are used before expensive 3×3 and 5×5 convolutions to reduce the number of input channels.
+
+This is called a **bottleneck layer**.
+
+For example:
+
+```text
+Input: 28 × 28 × 192
+
+       1×1 Conv
+           |
+      28 × 28 × 32
+           |
+       5×5 Conv
+           |
+      28 × 28 × 64
+```
+
+Reducing channels before expensive convolutions significantly reduces the number of parameters and computations.
+
+## Concatenation
+
+The outputs of all four branches are concatenated along the channel dimension.
+
+Example:
+
+```text
+Branch 1: 28 × 28 × 64
+Branch 2: 28 × 28 × 128
+Branch 3: 28 × 28 × 32
+Branch 4: 28 × 28 × 32
+```
+
+Final output:
+
+\[
+28 \times 28 \times (64+128+32+32)
+\]
+
+\[
+\boxed{28 \times 28 \times 256}
+\]
+
+Height and width remain the same, while the number of channels increases.
+
+Unlike ResNet, which uses element-wise addition for residual connections, Inception uses concatenation to combine feature maps.
+
+## Model Architecture
+
+The custom model consists of:
+
+1. Initial convolution layer
+2. Max pooling layer
+3. Inception Module 1
+4. Inception Module 2
+5. Max pooling layer
+6. Inception Module 3
+7. Global Average Pooling
+8. Dropout
+9. Fully Connected Classification Layer
+
+### Architecture Flow
+
+```text
+Input: 32 × 32 × 3
+         |
+    Initial Conv
+         |
+    Max Pooling
+         |
+ Inception Module 1
+         |
+ Inception Module 2
+         |
+    Max Pooling
+         |
+ Inception Module 3
+         |
+Global Average Pooling
+         |
+      Dropout
+         |
+    Dense (10)
+         |
+   Softmax Output
+```
+
+## Dataset — CIFAR-10
+
+The model uses the CIFAR-10 dataset.
+
+- 60,000 colour images
+- Image dimensions: 32 × 32 × 3
+- 50,000 training images
+- 10,000 testing images
+- 10 different object classes
+
+### Classes
+
+Airplane, Automobile, Bird, Cat, Deer, Dog, Frog, Horse, Ship and Truck.
+
+## Implementation Details
+
+| Component | Configuration |
+|---|---|
+| Framework | TensorFlow / Keras |
+| Dataset | CIFAR-10 |
+| Input Shape | 32 × 32 × 3 |
+| Optimizer | Adam |
+| Learning Rate | 0.001 |
+| Loss Function | Sparse Categorical Crossentropy |
+| Activation | ReLU |
+| Output Activation | Softmax |
+| Batch Size | 64 |
+| Epochs | 15 |
+| Dropout | 0.3 |
+
+## Training and Evaluation
+
+The model is trained using the training dataset with a 10% validation split.
+
+Performance is evaluated using:
+
+- Training Accuracy
+- Validation Accuracy
+- Training Loss
+- Validation Loss
+- Test Accuracy
+- Test Loss
+
+Accuracy and loss curves are plotted to understand the training behaviour.
+
+## Key Concepts Learned
+
+- Parallel convolution branches
+- Multi-scale feature extraction
+- 1×1 convolution and channel reduction
+- Bottleneck layers
+- 3×3 and 5×5 receptive fields
+- Max pooling
+- Feature map concatenation
+- Global Average Pooling
+
+## ResNet vs Inception
+
+| Feature | ResNet | Inception |
+|---|---|---|
+| Main Idea | Residual Learning | Multi-scale Feature Extraction |
+| Architecture | Main path + shortcut | Multiple parallel branches |
+| Combination | Element-wise Addition | Channel-wise Concatenation |
+| Key Operation | Skip Connection | Multiple filter sizes |
+| Main Motivation | Easier training of deep networks | Efficient extraction of different features |
+
+## Limitations
+
+This implementation is a simplified GoogLeNet-inspired architecture, not an exact reproduction of the original GoogLeNet.
+
+It does not include:
+- Original auxiliary classifiers
+- The complete original GoogLeNet layer configuration
+- All original architectural details
+
+## Conclusion
+
+The Inception Network introduces an efficient way to extract features at different spatial scales.
+
+Instead of choosing between 1×1, 3×3 and 5×5 convolutions, it applies them in parallel and concatenates their outputs.
+
+The use of 1×1 convolutions reduces computational cost, making multi-scale feature extraction more practical.
+
+This project demonstrates the fundamental Inception architecture using TensorFlow and Keras.
+
