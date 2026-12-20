@@ -1001,3 +1001,473 @@ The use of 1×1 convolutions reduces computational cost, making multi-scale feat
 
 This project demonstrates the fundamental Inception architecture using TensorFlow and Keras.
 
+
+# MobileNetV2 — Image Classification using CIFAR-10
+
+## Overview
+
+This project implements the MobileNetV2 Convolutional Neural Network (CNN) using TensorFlow and Keras to classify RGB images into 10 different categories.
+
+The objective is to understand how MobileNetV2 achieves computational efficiency using depthwise separable convolutions, inverted residual connections, and linear bottlenecks.
+
+Unlike traditional CNN architectures that use computationally expensive standard convolutions, MobileNetV2 separates spatial feature extraction from channel-wise information mixing.
+
+The implementation builds the MobileNetV2 architecture from scratch and trains it on CIFAR-10.
+
+## Dataset
+
+- Dataset: CIFAR-10
+- Training images: 50,000
+- Testing images: 10,000
+- Original image size: 32 × 32 × 3
+- Model input size: 96 × 96 × 3
+- Number of classes: 10
+
+## Data Preprocessing
+
+- Resize images from 32 × 32 × 3 to 96 × 96 × 3.
+- Normalize pixel values from 0–255 to -1–1.
+- Use integer class labels for Sparse Categorical Cross-Entropy.
+- Batch size: 128.
+
+Normalization is performed using:
+
+$$
+x_{\text{normalized}} = \frac{x}{127.5}-1
+$$
+
+This is the input scaling convention commonly used by MobileNetV2.
+
+## Model Architecture
+
+MobileNetV2 consists of an initial convolution, a sequence of inverted residual blocks, a final convolution, global average pooling, and a classification layer.
+
+```mermaid
+flowchart TD
+    A["Input: 96 × 96 × 3"] --> B["Initial Conv: 48 × 48 × 32"]
+    B --> C["Bottleneck: t=1, c=16"]
+    C --> D["Bottleneck: t=6, c=24, n=2"]
+    D --> E["Bottleneck: t=6, c=32, n=3"]
+    E --> F["Bottleneck: t=6, c=64, n=4"]
+    F --> G["Bottleneck: t=6, c=96, n=3"]
+    G --> H["Bottleneck: t=6, c=160, n=3"]
+    H --> I["Bottleneck: t=6, c=320, n=1"]
+    I --> J["Final Conv: 3 × 3 × 1280"]
+    J --> K["Global Average Pooling: 1280"]
+    K --> L["Dense + Softmax: 10 Classes"]
+```
+
+### Inverted Residual Block
+
+The inverted residual block is the central building block of MobileNetV2.
+
+```mermaid
+flowchart TD
+    A["Input Tensor"] --> B["Expansion: 1 × 1 Conv"]
+    B --> C["Batch Normalization + ReLU6"]
+    C --> D["Depthwise Conv: 3 × 3"]
+    D --> E["Batch Normalization + ReLU6"]
+    E --> F["Projection: 1 × 1 Conv"]
+    F --> G["Batch Normalization"]
+    G --> H["Output Tensor"]
+    A -.-> I["Shortcut Connection"]
+    H --> J{"Stride = 1 and Channels Match?"}
+    I --> J
+    J -->|Yes| K["Residual Addition"]
+    J -->|No| L["No Residual Addition"]
+    K --> M["Final Output"]
+    L --> M
+```
+
+### Overall Architecture Configuration
+
+Here:
+
+- t = Expansion factor
+- c = Output channels
+- n = Number of repeated blocks
+- s = Stride of the first block in each stage
+
+| Stage | Expansion (t) | Output Channels (c) | Repetitions (n) | Stride (s) |
+|---|---:|---:|---:|---:|
+| Initial Conv | - | 32 | 1 | 2 |
+| Bottleneck 1 | 1 | 16 | 1 | 1 |
+| Bottleneck 2 | 6 | 24 | 2 | 2 |
+| Bottleneck 3 | 6 | 32 | 3 | 2 |
+| Bottleneck 4 | 6 | 64 | 4 | 2 |
+| Bottleneck 5 | 6 | 96 | 3 | 1 |
+| Bottleneck 6 | 6 | 160 | 3 | 2 |
+| Bottleneck 7 | 6 | 320 | 1 | 1 |
+| Final Conv | - | 1280 | 1 | 1 |
+
+The final convolution is a 1 × 1 convolution, not a 3 × 3 convolution.
+
+## Layer Explanations
+
+### 1. Initial Convolution
+
+The input image passes through a standard 3 × 3 convolution with 32 filters and stride 2.
+
+$$
+96 \times 96 \times 3
+\rightarrow
+48 \times 48 \times 32
+$$
+
+This layer performs initial feature extraction and reduces the spatial dimensions by half.
+
+Batch Normalization and ReLU6 are applied after convolution.
+
+### 2. Inverted Residual Block
+
+Unlike traditional residual bottleneck blocks, MobileNetV2 uses an inverted structure.
+
+A typical block performs three main operations:
+
+#### A. Expansion — 1 × 1 Convolution
+
+The input channels are expanded using a 1 × 1 pointwise convolution.
+
+For example, with an expansion factor of 6:
+
+$$
+24 \rightarrow 24 \times 6 = 144
+$$
+
+The tensor changes from:
+
+$$
+56 \times 56 \times 24
+\rightarrow
+56 \times 56 \times 144
+$$
+
+This increases the channel dimension before spatial feature extraction.
+
+The expansion layer is skipped when the expansion factor is 1.
+
+#### B. Depthwise Convolution — 3 × 3
+
+Depthwise convolution performs spatial feature extraction independently in each channel.
+
+For an expanded tensor of:
+
+$$
+56 \times 56 \times 144
+$$
+
+A 3 × 3 depthwise convolution applies 144 separate spatial filters, one per input channel.
+
+Unlike standard convolution, it does not combine information across different channels.
+
+This significantly reduces computational cost.
+
+#### C. Linear Projection — 1 × 1 Convolution
+
+After depthwise convolution, a 1 × 1 convolution reduces the expanded channels to the required output channels.
+
+For example:
+
+$$
+56 \times 56 \times 144
+\rightarrow
+56 \times 56 \times 32
+$$
+
+This operation combines information across channels and creates a compact representation.
+
+It is called a linear projection because no ReLU activation is applied after this projection.
+
+### 3. Why Depthwise Separable Convolution?
+
+A standard convolution performs spatial filtering and channel mixing simultaneously.
+
+MobileNet separates these operations into:
+
+1. Depthwise convolution for spatial feature extraction.
+2. Pointwise convolution for channel-wise information mixing.
+
+For a standard convolution:
+
+$$
+P_{\text{standard}} =
+K^2 C_{in} C_{out}
+$$
+
+For a depthwise separable convolution:
+
+$$
+P_{\text{separable}} =
+K^2 C_{in} + C_{in}C_{out}
+$$
+
+The ratio is:
+
+$$
+\frac{P_{\text{separable}}}{P_{\text{standard}}}
+=
+\frac{1}{C_{out}}+\frac{1}{K^2}
+$$
+
+For a 3 × 3 convolution with 128 output channels:
+
+$$
+\frac{1}{128}+\frac{1}{9}
+\approx 0.118
+$$
+
+This means approximately 11.8% of the standard convolution's weights are required, ignoring biases.
+
+### 4. Inverted Residual Connection
+
+Traditional ResNet bottleneck blocks generally follow:
+
+```text
+Wide → Narrow → Wide
+```
+
+MobileNetV2 follows:
+
+```text
+Narrow → Wide → Narrow
+```
+
+The residual connection operates between the narrow input and narrow output representations.
+
+The shortcut is added only when:
+
+- Stride = 1.
+- Input channels = Output channels.
+
+Mathematically:
+
+$$
+Y = F(X) + X
+$$
+
+If the spatial dimensions or channel dimensions differ, the shortcut addition is not performed in this implementation.
+
+### 5. Linear Bottleneck
+
+The final projection layer does not use ReLU.
+
+ReLU is defined as:
+
+$$
+ReLU(x)=\max(0,x)
+$$
+
+It removes negative activations.
+
+When the feature representation is compressed into a low-dimensional space, applying ReLU can destroy useful information.
+
+Therefore, MobileNetV2 uses a linear projection at the narrow bottleneck.
+
+The key idea is to preserve information during dimensional compression.
+
+### 6. ReLU6 Activation
+
+MobileNetV2 uses ReLU6 in its expansion and depthwise layers.
+
+$$
+ReLU6(x)=\min(\max(0,x),6)
+$$
+
+Unlike ordinary ReLU, it restricts activations to the range 0–6.
+
+This bounded activation is useful for efficient low-precision and mobile-device computation.
+
+### 7. Final Convolution
+
+After all inverted residual blocks, a final 1 × 1 convolution expands the feature representation to 1280 channels.
+
+For the 96 × 96 input used here:
+
+$$
+3 \times 3 \times 320
+\rightarrow
+3 \times 3 \times 1280
+$$
+
+Batch Normalization and ReLU6 are applied afterward.
+
+### 8. Global Average Pooling
+
+Global Average Pooling calculates the average of every spatial feature map.
+
+For an input of:
+
+$$
+3 \times 3 \times 1280
+$$
+
+The output becomes:
+
+$$
+1280
+$$
+
+Each of the 1280 channels produces one average value.
+
+This avoids using a large fully connected layer after flattening.
+
+### 9. Output Layer and Softmax
+
+The final Dense layer contains 10 neurons, corresponding to the 10 CIFAR-10 classes.
+
+Softmax converts the output logits into class probabilities.
+
+$$
+P(y=i)=
+\frac{e^{z_i}}{\sum_{j=1}^{10}e^{z_j}}
+$$
+
+The predicted class is the one with the highest probability.
+
+## Loss Function and Training
+
+Sparse Categorical Cross-Entropy is used because the CIFAR-10 labels are integer class indices rather than one-hot encoded vectors.
+
+For one training example:
+
+$$
+L=-\ln(p_y)
+$$
+
+Here, $p_y$ represents the probability assigned to the correct class.
+
+Training follows this sequence:
+
+1. Pass a batch of preprocessed images through MobileNetV2.
+2. Generate class probabilities using the Softmax output.
+3. Calculate the cross-entropy loss.
+4. Use backpropagation to calculate gradients.
+5. Update trainable parameters using the Adam optimizer.
+6. Repeat the process across batches and epochs.
+
+## Parameter Calculation
+
+For a standard convolution with bias:
+
+```text
+Parameters = (Kernel Height × Kernel Width × Input Channels + 1)
+             × Number of Filters
+```
+
+For a depthwise convolution:
+
+```text
+Parameters = (Kernel Height × Kernel Width + 1)
+             × Input Channels
+```
+
+For a pointwise 1 × 1 convolution with bias:
+
+```text
+Parameters = (Input Channels + 1) × Output Channels
+```
+
+Consider an inverted residual block with:
+
+- Input channels = 24
+- Expansion factor = 6
+- Expanded channels = 144
+- Output channels = 32
+- Kernel size = 3 × 3
+
+The expansion convolution has:
+
+$$
+(24+1)\times144=3600
+$$
+
+The depthwise convolution has:
+
+$$
+(3\times3+1)\times144=1440
+$$
+
+The projection convolution has:
+
+$$
+(144+1)\times32=4640
+$$
+
+Total convolution parameters:
+
+$$
+3600+1440+4640=9680
+$$
+
+Batch Normalization parameters are excluded from this calculation.
+
+## MobileNetV1 vs MobileNetV2
+
+| Feature | MobileNetV1 | MobileNetV2 |
+|---|---|---|
+| Main Building Block | Depthwise Separable Conv | Inverted Residual Block |
+| Expansion Layer | No | Yes |
+| Linear Bottleneck | No | Yes |
+| Residual Connections | No | Yes |
+| Depthwise Convolution | Yes | Yes |
+| Main Improvement | Computational efficiency | Improved feature representation and efficiency |
+
+## Running the Project
+
+1. Install the required packages or open the notebook in Google Colab.
+
+   ```bash
+   pip install tensorflow numpy matplotlib
+   ```
+
+2. Open `MobileNetV2_CIFAR10.ipynb`.
+3. Enable GPU acceleration in Google Colab if available.
+4. Run the notebook cells in order.
+5. Load the CIFAR-10 dataset, preprocess the images, build MobileNetV2, train the model, and evaluate its performance.
+
+The trained model is saved as `mobilenetv2_cifar10.keras`.
+
+It can be loaded without training again:
+
+```python
+import tensorflow as tf
+
+model = tf.keras.models.load_model("mobilenetv2_cifar10.keras")
+```
+
+## Results
+
+The notebook includes:
+
+- Model architecture and parameter summary.
+- Training accuracy and validation accuracy.
+- Training loss and validation loss.
+- Test loss and test accuracy.
+- Sample predictions with actual and predicted labels.
+
+Report the measured test accuracy and loss from the notebook rather than assuming a benchmark result.
+
+## Technologies
+
+Python · TensorFlow · Keras · NumPy · Matplotlib
+
+## Learning Outcomes
+
+- Depthwise separable convolutions and computational efficiency.
+- Expansion and projection using 1 × 1 convolutions.
+- Inverted residual connections.
+- Linear bottlenecks and information preservation.
+- ReLU6 activation.
+- Global average pooling.
+- Tensor dimension and parameter calculations.
+- Forward propagation, backpropagation and model evaluation.
+
+## Reference
+
+Sandler, M., Howard, A., Zhu, M., Zhmoginov, A., and Chen, L. C., *MobileNetV2: Inverted Residuals and Linear Bottlenecks*, Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), 2018.
+
+https://arxiv.org/abs/1801.04381
+
+---
+
+**Author:** Punit Kumar
